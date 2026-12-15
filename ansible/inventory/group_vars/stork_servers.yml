@@ -1,0 +1,14 @@
+---
+# Common variables for all Stork servers
+
+# Stork server configuration
+stork_server_version: "latest"
+stork_server_port: 8080
+
+# PostgreSQL configuration
+postgresql_version: "14"
+postgresql_data_directory: "/var/lib/postgresql/{{ postgresql_version }}/main"
+
+# Database settings
+stork_db_name: "stork"
+stork_db_user: "stork"

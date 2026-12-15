@@ -1,0 +1,96 @@
+name: Install Stork Server
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to deploy to (dev/prod)'
+        required: true
+        default: 'dev'
+      vm_name:
+        description: 'VM name (e.g., stork01)'
+        required: true
+        default: 'stork01'
+
+jobs:
+  install-stork:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup environment variables
+        run: |
+          echo "ENVIRONMENT=${{ github.event.inputs.environment }}" >> $GITHUB_ENV
+          echo "VM_NAME=${{ github.event.inputs.vm_name }}" >> $GITHUB_ENV
+
+      - name: Install Ansible dependencies
+        run: |
+          sudo apt update
+          sudo apt install -y ansible python3-pip
+          pip3 install psycopg2-binary
+
+      - name: Login to OpenBao and fetch SSH key
+        run: |
+          set -euo pipefail
+
+          : "${VAULT_ADDR:?VAULT_ADDR is required}"
+          : "${VAULT_ROLE_ID:?VAULT_ROLE_ID is required}"
+          : "${VAULT_SECRET_ID:?VAULT_SECRET_ID is required}"
+
+          # login to openbao and fetch vault token
+          VAULT_TOKEN=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
+              -H "Content-Type: application/json" \
+              -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
+              | jq -r '.auth.client_token // empty')
+          [ -n "$VAULT_TOKEN" ] || { echo "OpenBao login failed"; exit 1; }
+          echo "::add-mask::$VAULT_TOKEN"
+
+          # Fetch Ansible SSH private key
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
+            "${VAULT_ADDR}/v1/homelab/data/ansible" \
+            | jq -er '.data.data.ssh_private_key' > ~/.ssh/id_ed25519
+
+          chmod 600 ~/.ssh/id_ed25519
+
+          [ -s ~/.ssh/id_ed25519 ] || {
+            echo "ERROR: empty ssh_private_key"
+            exit 1
+          }
+
+      - name: Fetch Stork secrets from OpenBao
+        run: |
+          set -euo pipefail
+
+          : "${VAULT_ADDR:?VAULT_ADDR is required}"
+          : "${VAULT_ROLE_ID:?VAULT_ROLE_ID is required}"
+          : "${VAULT_SECRET_ID:?VAULT_SECRET_ID is required}"
+
+          # login to openbao and fetch vault token
+          VAULT_TOKEN=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
+              -H "Content-Type: application/json" \
+              -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
+              | jq -r '.auth.client_token // empty')
+          [ -n "$VAULT_TOKEN" ] || { echo "OpenBao login failed"; exit 1; }
+          echo "::add-mask::$VAULT_TOKEN"
+
+          # Fetch Stork secrets
+          curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
+            "${VAULT_ADDR}/v1/homelab/data/stork" \
+            | jq -er '.data.data' > /tmp/stork-secrets.json
+
+      - name: Configure Ansible inventory with stork01 IP
+        run: |
+          # Get the IP from the Terraform state or use a placeholder for now
+          echo "stork01 ansible_host=10.206.213.235 ansible_user=ansible" > ansible/inventory/inventory.yml
+
+      - name: Run Stork install playbook
+        run: |
+          export ANSIBLE_HOST_KEY_CHECKING=False
+          ansible-playbook ansible/playbooks/install_stork.yml -i ansible/inventory/inventory.yml

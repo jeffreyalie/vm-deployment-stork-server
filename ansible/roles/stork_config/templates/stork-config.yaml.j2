@@ -1,0 +1,18 @@
+---
+server:
+  port: {{ stork_server_port }}
+  hostname: {{ stork_server_hostname }}
+
+database:
+  type: postgresql
+  host: localhost
+  port: 5432
+  name: {{ stork_db_name }}
+  username: {{ stork_db_user }}
+  password: "{{ stork_db_password }}"
+
+admin:
+  username: {{ stork_admin_username }}
+  password: "{{ stork_admin_password }}"
+
+token: {{ stork_server_token }}

@@ -1,32 +1,30 @@
+# Makefile for Stork server deployment
 
-# Makefile
-# usage make <target>
+ANSIBLE_PLAYBOOKS = ansible/playbooks
+ANSIBLE_INVENTORY = ansible/inventory/inventory.yml
 
-.PHONY: lint-yaml lint-action lint-helm help
-.DEFAULT_GOAL := help
+.PHONY: install configure
 
-HELM_CHART_PATH := ./helm-chart/kubernetes-app-nginx
+install:
+	@echo "Running Stork installation playbook..."
+	ansible-playbook $(ANSIBLE_PLAYBOOKS)/install_stork.yml -i $(ANSIBLE_INVENTORY)
+
+configure:
+	@echo "Running Stork configuration playbook..."
+	ansible-playbook $(ANSIBLE_PLAYBOOKS)/configure_stork.yml -i $(ANSIBLE_INVENTORY)
+
+lint:
+	@echo "Linting Ansible playbooks..."
+	ansible-lint $(ANSIBLE_PLAYBOOKS)/*.yml
+
+syntax-check:
+	@echo "Checking Ansible playbook syntax..."
+	ansible-playbook $(ANSIBLE_PLAYBOOKS)/install_stork.yml --syntax-check
+	ansible-playbook $(ANSIBLE_PLAYBOOKS)/configure_stork.yml --syntax-check
 
 help:
-	@echo "Available targets:"
-	@echo "  lint-yaml - Check YAML syntax"
-	@echo "  lint-helm - Lint Helm charts"
-	@echo "  lint-action - Lint workflow action"
-
-lint-yaml:
-	@echo "Checking YAML syntax..."
-	yamllint -s .
-
-	@echo "Workflow linting completed!"
-
-lint-action:
-	@echo "Checking workflow syntax..."
-	actionlint -ignore 'specifying action "http://gitea\.local/.*" in invalid format' .gitea/workflows/*.yml
-
-	@echo "Workflow linting completed!"
-
-lint-helm:
-	@echo "Linting Helm charts..."
-	helm lint $(HELM_CHART_PATH)
-
-	@echo "Helm linting completed!"
+	@echo "Available commands:"
+	@echo "  make install     - Run Stork installation playbook"
+	@echo "  make configure   - Run Stork configuration playbook"
+	@echo "  make lint        - Lint Ansible playbooks"
+	@echo "  make syntax-check - Check Ansible playbook syntax"

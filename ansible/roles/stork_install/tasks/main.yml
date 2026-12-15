@@ -1,0 +1,26 @@
+---
+- name: Update apt cache
+  become: yes
+  apt:
+    update_cache: yes
+    cache_valid_time: 3600
+
+- name: Install required packages for Stork server
+  become: yes
+  apt:
+    name:
+      - postgresql
+      - postgresql-contrib
+      - isc-stork-server
+      - curl
+      - jq
+    state: present
+
+- name: Check installed package versions
+  command: dpkg -l | grep -E "(isc-stork-server|postgresql)"
+  register: package_versions
+  changed_when: false
+
+- name: Display package versions
+  debug:
+    var: package_versions.stdout_lines

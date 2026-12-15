@@ -1,0 +1,9 @@
+---
+all:
+  children:
+    stork_servers:
+      hosts:
+        stork01:
+          ansible_host: 10.206.213.235
+          # This SSH user is created by your cloud-init configuration.
+          ansible_user: ansible

@@ -1,0 +1,6 @@
+---
+- name: Install Stork server
+  hosts: stork_servers
+  become: yes
+  roles:
+    - stork_install
