@@ -2,15 +2,6 @@ name: Configure Stork Server
 
 on:
   workflow_dispatch:
-    inputs:
-      environment:
-        description: 'Environment to deploy to (dev/prod)'
-        required: true
-        default: 'dev'
-      vm_name:
-        description: 'VM name (e.g., stork01)'
-        required: true
-        default: 'stork01'
 
 jobs:
   configure-stork:
@@ -21,10 +12,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup environment variables
-        run: |
-          echo "ENVIRONMENT=${{ github.event.inputs.environment }}" >> $GITHUB_ENV
-          echo "VM_NAME=${{ github.event.inputs.vm_name }}" >> $GITHUB_ENV
 
       - name: Install Ansible dependencies
         run: |
@@ -85,12 +72,8 @@ jobs:
             "${VAULT_ADDR}/v1/homelab/data/stork" \
             | jq -er '.data.data' > /tmp/stork-secrets.json
 
-      - name: Configure Ansible inventory with stork01 IP
-        run: |
-          # Get the IP from the Terraform state or use a placeholder for now
-          echo "stork01 ansible_host=10.206.213.235 ansible_user=ansible" > ansible/inventory/inventory.yml
 
       - name: Run Stork configure playbook
         run: |
           export ANSIBLE_HOST_KEY_CHECKING=False
-          ansible-playbook ansible/playbooks/configure_stork.yml -i ansible/inventory/inventory.yml
+          ansible-playbook ansible/playbooks/configure_stork.yml
