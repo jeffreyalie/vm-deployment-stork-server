@@ -56,22 +56,6 @@ jobs:
             exit 1
           }
 
-      - name: Fetch Stork secrets from OpenBao
-        run: |
-          set -euo pipefail
-
-          : "${VAULT_ADDR:?VAULT_ADDR is required}"
-          : "${VAULT_ROLE_ID:?VAULT_ROLE_ID is required}"
-          : "${VAULT_SECRET_ID:?VAULT_SECRET_ID is required}"
-
-          # login to openbao and fetch vault token
-          VAULT_TOKEN=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
-              -H "Content-Type: application/json" \
-              -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
-              | jq -r '.auth.client_token // empty')
-          [ -n "$VAULT_TOKEN" ] || { echo "OpenBao login failed"; exit 1; }
-          echo "::add-mask::$VAULT_TOKEN"
-
           # Fetch Stork secrets
           curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
             "${VAULT_ADDR}/v1/homelab/data/stork" \
