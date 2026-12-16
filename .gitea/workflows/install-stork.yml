@@ -65,4 +65,4 @@ jobs:
       - name: Run Stork install playbook
         run: |
           export ANSIBLE_HOST_KEY_CHECKING=False
-          ansible-playbook ansible/playbooks/install_stork.yml
+          ansible-playbook playbooks/install_stork.yml
