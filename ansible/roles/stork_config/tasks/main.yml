@@ -1,11 +1,16 @@
 ---
-- name: Validate PostgreSQL credentials supplied by OpenBao
+- name: Validate PostgreSQL credentials
   ansible.builtin.assert:
     that:
-      - lookup('env', 'STORK_DB_NAME') | length > 0
-      - lookup('env', 'STORK_DB_USER') | length > 0
-      - lookup('env', 'STORK_DB_PASSWORD') | length > 0
-    fail_msg: "STORK_DB_NAME, STORK_DB_USER, and STORK_DB_PASSWORD must be supplied by the configure workflow."
+      - stork_db_name is defined
+      - stork_db_name | length > 0
+      - stork_db_user is defined
+      - stork_db_user | length > 0
+      - stork_db_password is defined
+      - stork_db_password | length >= 20
+    fail_msg: >-
+      PostgreSQL database name, username, or password is missing or invalid.
+  no_log: true
 
 - name: Ensure Ansible temporary directory exists for PostgreSQL user
   ansible.builtin.file:
