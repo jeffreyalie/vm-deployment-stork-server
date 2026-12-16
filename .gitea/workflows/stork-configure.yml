@@ -41,14 +41,10 @@ jobs:
 
           STORK_SECRET=$(curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
             "${VAULT_ADDR}/v1/homelab/data/stork")
-          STORK_DB_NAME=$(printf '%s' "$STORK_SECRET" | jq -er '.data.data.stork_db_name')
-          STORK_DB_USER=$(printf '%s' "$STORK_SECRET" | jq -er '.data.data.stork_db_user')
           STORK_DB_PASSWORD=$(printf '%s' "$STORK_SECRET" | jq -er '.data.data.stork_db_password')
 
           echo "::add-mask::$STORK_DB_PASSWORD"
           {
-            echo "STORK_DB_NAME=$STORK_DB_NAME"
-            echo "STORK_DB_USER=$STORK_DB_USER"
             echo "STORK_DB_PASSWORD=$STORK_DB_PASSWORD"
           } >> "$GITHUB_ENV"
 

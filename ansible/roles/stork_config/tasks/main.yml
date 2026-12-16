@@ -7,14 +7,6 @@
       - lookup('env', 'STORK_DB_PASSWORD') | length > 0
     fail_msg: "STORK_DB_NAME, STORK_DB_USER, and STORK_DB_PASSWORD must be supplied by the configure workflow."
 
-
-- name: Read database name from workflow environment
-  ansible.builtin.set_fact:
-    stork_db_name_runtime: "{{ lookup('env', 'STORK_DB_NAME') }}"
-    stork_db_user_runtime: "{{ lookup('env', 'STORK_DB_USER') }}"
-    stork_db_password_runtime: "{{ lookup('env', 'STORK_DB_PASSWORD') }}"
-  no_log: true
-
 - name: Ensure Ansible temporary directory exists for PostgreSQL user
   ansible.builtin.file:
     path: /var/lib/postgresql/.ansible/tmp
@@ -45,11 +37,11 @@
       - stork-tool
       - db-create
       - --db-name
-      - "{{ stork_db_name_runtime }}"
+      - "{{ stork_db_name }}"
       - --db-user
-      - "{{ stork_db_user_runtime }}"
+      - "{{ stork_db_user }}"
       - --db-password
-      - "{{ stork_db_password_runtime }}"
+      - "{{ stork_db_password }}"
   when: stork_database_exists.stdout | trim != "1"
   no_log: true
 
@@ -64,8 +56,8 @@
   args:
     executable: /bin/bash
   environment:
-    STORK_DB_USER: "{{ stork_db_user_runtime }}"
-    STORK_DB_PASSWORD: "{{ stork_db_password_runtime }}"
+    STORK_DB_USER: "{{ stork_db_user }}"
+    STORK_DB_PASSWORD: "{{ stork_db_password }}"
   no_log: true
   changed_when: true
 
@@ -76,7 +68,7 @@
     argv:
       - psql
       - -d
-      - "{{ stork_db_name_runtime }}"
+      - "{{ stork_db_name }}"
       - -v
       - ON_ERROR_STOP=1
       - -c

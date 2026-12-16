@@ -3,3 +3,9 @@
 # The database name, database username, and database password are loaded
 # from OpenBao by the configure workflow and passed as environment variables.
 stork_server_expected_url: "http://10.206.213.235:8080"
+
+# PostgreSQL configuration
+stork_db_name: stork
+stork_db_user: stork
+# PostgreSQL password retrieved from OpenBao by Gitea Actions
+stork_db_password: "{{ lookup('ansible.builtin.env', 'STORK_DB_PASSWORD') }}"
