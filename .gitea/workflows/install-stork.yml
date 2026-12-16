@@ -12,11 +12,11 @@ jobs:
         uses: actions/checkout@v4
 
 
-      - name: Install Ansible dependencies
-        run: |
-          sudo apt update
-          sudo apt install -y ansible python3-pip
-          pip3 install psycopg2-binary
+      # - name: Install Ansible dependencies
+      #   run: |
+      #     sudo apt update
+      #     sudo apt install -y ansible python3-pip
+      #     pip3 install psycopg2-binary
 
       - name: Login to OpenBao and fetch SSH key
 
