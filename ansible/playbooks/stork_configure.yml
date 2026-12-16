@@ -1,5 +1,5 @@
 ---
-- name: Configure Stork server
+- name: Configure ISC Stork server and PostgreSQL
   hosts: stork_servers
   become: true
   roles:

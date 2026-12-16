@@ -1,26 +1,54 @@
 ---
-- name: Update apt cache
-  become: true
-  apt:
+- name: Install operating system prerequisites and PostgreSQL
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+      - gnupg
+      - postgresql
+      - postgresql-contrib
+    state: present
     update_cache: true
     cache_valid_time: 3600
 
-- name: Install required packages for Stork server
-  become: true
-  apt:
-    name:
-      - postgresql
-      - postgresql-contrib
-      - isc-stork-server
-      - curl
-      - jq
+- name: Enable and start PostgreSQL
+  ansible.builtin.service:
+    name: postgresql
+    state: started
+    enabled: true
+
+- name: Check whether ISC Stork APT source is already configured
+  ansible.builtin.stat:
+    path: /etc/apt/sources.list.d/isc-stork.list
+  register: stork_apt_source
+
+- name: Configure official ISC Stork APT repository
+  ansible.builtin.shell: |
+    set -euo pipefail
+    curl -1sLf 'https://dl.cloudsmith.io/public/isc/stork/setup.deb.sh' | bash
+  args:
+    executable: /bin/bash
+  when: not stork_apt_source.stat.exists
+  changed_when: true
+
+- name: Refresh APT cache after adding ISC repository
+  ansible.builtin.apt:
+    update_cache: true
+
+- name: Install ISC Stork server
+  ansible.builtin.apt:
+    name: isc-stork-server
     state: present
 
 - name: Check installed package versions
-  command: dpkg -l | grep -E "(isc-stork-server|postgresql)"
-  register: package_versions
+  ansible.builtin.shell: |
+    set -euo pipefail
+    dpkg-query -W -f='${Package} ${Version}\n' postgresql isc-stork-server
+  args:
+    executable: /bin/bash
+  register: stork_installed_versions
   changed_when: false
 
-- name: Display package versions
-  debug:
-    var: package_versions.stdout_lines
+- name: Display installed package versions
+  ansible.builtin.debug:
+    var: stork_installed_versions.stdout_lines

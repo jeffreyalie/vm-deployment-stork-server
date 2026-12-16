@@ -1,5 +1,5 @@
 ---
-- name: Install Stork server
+- name: Install ISC Stork server and PostgreSQL
   hosts: stork_servers
   become: true
   roles:

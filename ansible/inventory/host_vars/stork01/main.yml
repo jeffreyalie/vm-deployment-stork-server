@@ -1,0 +1,5 @@
+---
+# Host-specific non-secret settings.
+# The database name, database username, and database password are loaded
+# from OpenBao by the configure workflow and passed as environment variables.
+stork_server_expected_url: "http://10.206.213.235:8080"

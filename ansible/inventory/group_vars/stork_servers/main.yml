@@ -1,0 +1,7 @@
+---
+# Shared, non-secret Stork server settings.
+stork_server_bind_address: "0.0.0.0"
+stork_server_port: 8080
+stork_database_host: "127.0.0.1"
+stork_database_port: 5432
+stork_database_sslmode: "disable"

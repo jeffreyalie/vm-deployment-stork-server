@@ -1,66 +1,113 @@
 ---
-- name: Create PostgreSQL database and user for Stork
+- name: Validate PostgreSQL credentials supplied by OpenBao
+  ansible.builtin.assert:
+    that:
+      - lookup('env', 'STORK_DB_NAME') | length > 0
+      - lookup('env', 'STORK_DB_USER') | length > 0
+      - lookup('env', 'STORK_DB_PASSWORD') | length > 0
+    fail_msg: "STORK_DB_NAME, STORK_DB_USER, and STORK_DB_PASSWORD must be supplied by the configure workflow."
+
+- name: Read database name from workflow environment
+  ansible.builtin.set_fact:
+    stork_db_name_runtime: "{{ lookup('env', 'STORK_DB_NAME') }}"
+    stork_db_user_runtime: "{{ lookup('env', 'STORK_DB_USER') }}"
+    stork_db_password_runtime: "{{ lookup('env', 'STORK_DB_PASSWORD') }}"
+  no_log: true
+
+- name: Check whether the Stork database already exists
   become: true
   become_user: postgres
-  postgresql_db:
-    name: "{{ stork_db_name }}"
-    state: present
+  ansible.builtin.command:
+    argv:
+      - psql
+      - -tAc
+      - "SELECT 1 FROM pg_database WHERE datname = :'db_name'"
+      - -v
+      - "db_name={{ stork_db_name_runtime }}"
+  register: stork_database_exists
+  changed_when: false
+  no_log: true
 
-- name: Create PostgreSQL user for Stork
+- name: Create Stork database, role, and pgcrypto extension
   become: true
   become_user: postgres
-  postgresql_user:
-    name: "{{ stork_db_user }}"
-    password: "{{ stork_db_password }}"
-    state: present
-    encrypted: true
+  ansible.builtin.command:
+    argv:
+      - stork-tool
+      - db-create
+      - --db-name
+      - "{{ stork_db_name_runtime }}"
+      - --db-user
+      - "{{ stork_db_user_runtime }}"
+      - --db-password
+      - "{{ stork_db_password_runtime }}"
+  when: stork_database_exists.stdout | trim != "1"
+  no_log: true
 
-- name: Grant privileges on database to Stork user
+- name: Ensure PostgreSQL role password matches OpenBao
   become: true
   become_user: postgres
-  postgresql_privs:
-    database: "{{ stork_db_name }}"
-    state: present
-    privs: ALL
-    type: database
-    objs: "{{ stork_db_user }}"
-
-- name: Configure Stork server settings
-  become: true
-  template:
-    src: stork-config.yaml.j2
-    dest: /etc/isc-stork/stork-config.yaml
-    owner: root
-    group: root
-    mode: '0644'
-
-- name: Initialize Stork database
-  become: true
-  command: isc-stork-server initdb
+  ansible.builtin.shell: |
+    set -euo pipefail
+    psql -v ON_ERROR_STOP=1 -v role_name="$STORK_DB_USER" -v role_password="$STORK_DB_PASSWORD" postgres <<'SQL'
+    SELECT format('ALTER ROLE %I WITH LOGIN PASSWORD %L', :'role_name', :'role_password') \gexec
+    SQL
   args:
-    chdir: /etc/isc-stork/
-  register: init_result
-  changed_when: "'Database initialized' in init_result.stdout"
+    executable: /bin/bash
+  environment:
+    STORK_DB_USER: "{{ stork_db_user_runtime }}"
+    STORK_DB_PASSWORD: "{{ stork_db_password_runtime }}"
+  no_log: true
+  changed_when: true
 
-- name: Start and enable Stork server service
+- name: Ensure pgcrypto extension exists in Stork database
   become: true
-  systemd:
+  become_user: postgres
+  ansible.builtin.command:
+    argv:
+      - psql
+      - -d
+      - "{{ stork_db_name_runtime }}"
+      - -v
+      - ON_ERROR_STOP=1
+      - -c
+      - "CREATE EXTENSION IF NOT EXISTS pgcrypto;"
+  register: stork_pgcrypto
+  changed_when: "'CREATE EXTENSION' in stork_pgcrypto.stdout"
+  no_log: true
+
+- name: Configure Stork server environment
+  ansible.builtin.template:
+    src: server.env.j2
+    dest: /etc/stork/server.env
+    owner: root
+    group: stork
+    mode: "0640"
+  notify: Restart Stork server
+  no_log: true
+
+- name: Enable and start Stork server
+  ansible.builtin.service:
     name: isc-stork-server
     state: started
     enabled: true
-    daemon_reload: true
 
-- name: Configure PostgreSQL connection for Stork
-  become: true
-  template:
-    src: stork-postgresql.conf.j2
-    dest: /etc/isc-stork/stork-postgresql.conf
-    owner: root
-    group: root
-    mode: '0644'
+- name: Wait for Stork REST API port
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ stork_server_port }}"
+    delay: 3
+    timeout: 90
 
-- name: Restart Stork server to apply configuration changes
-  become: true
-  systemd:
-    name: isc-stork-server
-    state: restarted
+- name: Check Stork service status
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - is-active
+      - isc-stork-server
+  register: stork_service_status
+  changed_when: false
+
+- name: Display Stork service status
+  ansible.builtin.debug:
+    msg: "isc-stork-server is {{ stork_service_status.stdout }}."
