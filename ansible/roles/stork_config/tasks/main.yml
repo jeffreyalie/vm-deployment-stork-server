@@ -87,7 +87,7 @@
     src: server.env.j2
     dest: /etc/stork/server.env
     owner: root
-    group: stork
+    group: stork-server
     mode: "0640"
   notify: Restart Stork server
   no_log: true
