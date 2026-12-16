@@ -1,22 +1,22 @@
 ---
 - name: Create PostgreSQL database and user for Stork
-  become: yes
+  become: true
   become_user: postgres
   postgresql_db:
     name: "{{ stork_db_name }}"
     state: present
 
 - name: Create PostgreSQL user for Stork
-  become: yes
+  become: true
   become_user: postgres
   postgresql_user:
     name: "{{ stork_db_user }}"
     password: "{{ stork_db_password }}"
     state: present
-    encrypted: yes
+    encrypted: true
 
 - name: Grant privileges on database to Stork user
-  become: yes
+  become: true
   become_user: postgres
   postgresql_privs:
     database: "{{ stork_db_name }}"
@@ -26,7 +26,7 @@
     objs: "{{ stork_db_user }}"
 
 - name: Configure Stork server settings
-  become: yes
+  become: true
   template:
     src: stork-config.yaml.j2
     dest: /etc/isc-stork/stork-config.yaml
@@ -35,7 +35,7 @@
     mode: '0644'
 
 - name: Initialize Stork database
-  become: yes
+  become: true
   command: isc-stork-server initdb
   args:
     chdir: /etc/isc-stork/
@@ -43,15 +43,15 @@
   changed_when: "'Database initialized' in init_result.stdout"
 
 - name: Start and enable Stork server service
-  become: yes
+  become: true
   systemd:
     name: isc-stork-server
     state: started
-    enabled: yes
-    daemon_reload: yes
+    enabled: true
+    daemon_reload: true
 
 - name: Configure PostgreSQL connection for Stork
-  become: yes
+  become: true
   template:
     src: stork-postgresql.conf.j2
     dest: /etc/isc-stork/stork-postgresql.conf
@@ -60,7 +60,7 @@
     mode: '0644'
 
 - name: Restart Stork server to apply configuration changes
-  become: yes
+  become: true
   systemd:
     name: isc-stork-server
     state: restarted

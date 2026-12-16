@@ -6,7 +6,6 @@ on:
 jobs:
   configure-stork:
     runs-on: ubuntu-latest
-    environment: ${{ github.event.inputs.environment }}
 
     steps:
       - name: Checkout repository
@@ -20,6 +19,12 @@ jobs:
           pip3 install psycopg2-binary
 
       - name: Login to OpenBao and fetch SSH key
+
+        env:
+          VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
+          VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
+          VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
+
         run: |
           set -euo pipefail
 

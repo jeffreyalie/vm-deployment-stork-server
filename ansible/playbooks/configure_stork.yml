@@ -1,6 +1,6 @@
 ---
 - name: Configure Stork server
   hosts: stork_servers
-  become: yes
+  become: true
   roles:
     - stork_config
