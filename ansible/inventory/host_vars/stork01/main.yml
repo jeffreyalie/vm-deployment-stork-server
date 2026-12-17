@@ -11,4 +11,4 @@ stork_db_user: stork
 stork_db_password: "{{ lookup('ansible.builtin.env', 'STORK_DB_PASSWORD') }}"
 
 # Stork server version
-stork_server_version: "2.6.2"
+stork_server_version: "2.6.2.261214153647"
