@@ -37,8 +37,8 @@
 
 - name: Install or upgrade ISC Stork server
   ansible.builtin.apt:
-    name: isc-stork-server
-    state: latest
+    name: "isc-stork-server={{ stork_server_version }}"
+    state: present
     update_cache: true
 
 - name: Check installed package versions

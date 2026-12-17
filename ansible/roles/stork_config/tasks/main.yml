@@ -64,7 +64,7 @@
     STORK_DB_USER: "{{ stork_db_user }}"
     STORK_DB_PASSWORD: "{{ stork_db_password }}"
   no_log: true
-  changed_when: true
+  changed_when: false
 
 - name: Ensure pgcrypto extension exists in Stork database
   become: true

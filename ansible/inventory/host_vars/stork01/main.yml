@@ -9,3 +9,6 @@ stork_db_name: stork
 stork_db_user: stork
 # PostgreSQL password retrieved from OpenBao by Gitea Actions
 stork_db_password: "{{ lookup('ansible.builtin.env', 'STORK_DB_PASSWORD') }}"
+
+# Stork server version
+stork_server_version: "2.6.2"
