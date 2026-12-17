@@ -9,14 +9,19 @@ jobs:
   # ----------------------------------------------------------------
   yaml-linting:
     uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
+
+  ansible-linting:
+    needs: yaml-linting
+    uses: admin/reusable-linting/.gitea/workflows/ansible_lint.yaml@main
     with:
-      HELM_CHART_PATH: "./helm-chart"
+      WORKING_DIR: "ansible"
+      ANSIBLE_FILE: "playbooks/stork_configure.yml"
 
   # ----------------------------------------------------------------
   # Job 1: Install tork server
   # ----------------------------------------------------------------
   configure:
-    needs: yaml-linting
+    needs: ansible-linting
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
