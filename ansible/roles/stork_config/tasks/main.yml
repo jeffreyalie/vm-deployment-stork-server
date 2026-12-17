@@ -48,6 +48,7 @@
       - --db-password
       - "{{ stork_db_password }}"
   when: stork_database_exists.stdout | trim != "1"
+  changed_when: true
   no_log: true
 
 - name: Ensure PostgreSQL role password matches OpenBao
