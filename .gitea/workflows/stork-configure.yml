@@ -16,7 +16,7 @@ jobs:
   # Job 1: Install tork server
   # ----------------------------------------------------------------
   configure:
-    needs: yaml.linting
+    needs: yaml-linting
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
