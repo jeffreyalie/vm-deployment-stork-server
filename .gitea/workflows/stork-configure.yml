@@ -4,7 +4,19 @@ on:
   workflow_dispatch:
 
 jobs:
+  # ----------------------------------------------------------------
+  # Job 0: yaml, helm and action linting
+  # ----------------------------------------------------------------
+  yaml-linting:
+    uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
+    with:
+      HELM_CHART_PATH: "./helm-chart"
+
+  # ----------------------------------------------------------------
+  # Job 1: Install tork server
+  # ----------------------------------------------------------------
   configure:
+    needs: yaml.linting
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
